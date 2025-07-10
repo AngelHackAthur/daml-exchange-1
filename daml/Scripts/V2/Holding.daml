@@ -1,0 +1,156 @@
+module Scripts.V2.Holding where
+
+import DA.Map qualified as Map (fromList)
+import DA.Set qualified as Set (fromList)
+import Daml.Script
+
+-- INTERFACE DEPENDENCIES --
+import Daml.Finance.Interface.Account.V4.Factory qualified as AccountFactory (I)
+import Daml.Finance.Interface.Holding.V4.Holding qualified as Holding (I)
+import Daml.Finance.Interface.Instrument.Token.V4.Factory qualified as TokenFactory (Create(..), I)
+import Daml.Finance.Interface.Instrument.Token.V4.Types (Token(..))
+import Daml.Finance.Interface.Types.Common.V3.Types (AccountKey, HoldingStandard(..), Id(..), InstrumentKey(..))
+
+-- IMPLEMENTATION DEPENDENCIES --
+import Daml.Finance.Account.V4.Account qualified as Account (Factory(..))
+import Daml.Finance.Holding.V4.Factory qualified as Holding (Factory(..))
+import Daml.Finance.Instrument.Token.V4.Factory qualified as Token (Factory(..))
+
+import Account.CreateAccount qualified as CreateAccount (Accept(..), Request(..))
+import Currency.RequestToken qualified as RequestToken (Accept(..), RequestToken(..))
+
+import Scripts.V2.Utils (createHoldingFactory, createParty)
+
+data HoldingState = HoldingState
+  with
+    alice : Party
+    bank : Party
+    bob: Party
+    aliceAccount : AccountKey
+    bobAccount : AccountKey
+    btcInstrumentKey: InstrumentKey
+    ethInstrumentKey: InstrumentKey
+    tokenFactoryCid : ContractId TokenFactory.I
+    aliceCashHoldingCid : ContractId Holding.I
+    bobCashHoldingCid: ContractId Holding.I
+
+
+-- | Test script that
+-- 1. creates accounts for Alice and Bob at the Bank
+-- 2. issues a new token
+-- 3. credits a cash holding to Alice in her bank account
+setupHolding : Script HoldingState
+setupHolding = do
+
+  -- Allocate parties
+  [alice, bank, bob] <- mapA createParty ["Alice", "Techcombank", "Bob"]
+
+  -- Account Factory (it is used by the bank to create accounts)
+  -- CREATE_ACCOUNT_FACTORY_BEGIN
+  accountFactoryCid <- toInterfaceContractId @AccountFactory.I <$> submit bank do
+    createCmd Account.Factory with
+      provider = bank
+      observers = mempty
+  -- CREATE_ACCOUNT_FACTORY_END
+
+  -- Holding Factory (it is used by the bank to create holdings with the desired implementation)
+  -- CREATE_HOLDING_FACTORY_BEGIN
+  holdingFactory <- createHoldingFactory
+    Holding.Factory with
+      provider = bank
+      id = Id "Holding Factory"
+      observers = Map.fromList [("Settlers", Set.fromList [alice, bob])]
+  -- CREATE_HOLDING_FACTORY_END
+
+  -- Instrument Factory (it is used by the bank to create instruments with the desired
+  -- implementation)
+  -- CREATE_INSTRUMENT_FACTORY_BEGIN
+  tokenFactoryCid <- toInterfaceContractId @TokenFactory.I <$> submit bank do
+    createCmd Token.Factory with
+      provider = bank
+      observers = mempty
+  -- CREATE_INSTRUMENT_FACTORY_END
+
+  -- Alice sets up an account at the Bank
+  -- SETUP_ALICE_ACCOUNT_BEGIN
+  aliceRequestCid <- submit alice do
+    createCmd CreateAccount.Request with
+      owner = alice
+      custodian = bank
+  aliceAccount <- submit bank do
+    exerciseCmd aliceRequestCid CreateAccount.Accept with
+      label = "Alice@Bank"
+      description = "Account of Alice at Bank"
+      accountFactoryCid
+      holdingFactory
+      observers = []
+
+  -- Bob sets up his new account at the Bank
+  bobRequestCid <- submit bob do createCmd CreateAccount.Request with owner = bob; custodian = bank
+  bobAccount <- submit bank do
+    exerciseCmd bobRequestCid CreateAccount.Accept with
+      label = "Bob@Bank"
+      description = "Account of Bob at Bank"
+      accountFactoryCid
+      holdingFactory
+      observers = [alice]
+
+  -- Prepare token metadata
+  let
+    btcInstrumentKey = InstrumentKey with
+      issuer = bank
+      depository = bank
+      id = Id "BTC"
+      version = "0.0.1"
+      holdingStandard = TransferableFungible
+    ethInstrumentKey = InstrumentKey with
+      issuer = bank
+      depository = bank
+      id = Id "ETH"
+      version = "0.0.2"
+      holdingStandard = TransferableFungible
+  now <- getTime
+
+  -- Bank issues 2 tokens
+  submit bank do
+    exerciseCmd tokenFactoryCid TokenFactory.Create with
+      token = Token with
+        instrument = btcInstrumentKey
+        description = "This is Bitcoin"
+        validAsOf = now
+      observers = mempty
+  submit bank do
+    exerciseCmd tokenFactoryCid TokenFactory.Create with
+      token = Token with
+        instrument = ethInstrumentKey
+        description = "This is Ethereum"
+        validAsOf = now
+      observers = mempty
+
+  -- Alice wants 1000 BTC and bank mints her
+  aliceRequestCid <- submit alice do
+    createCmd RequestToken.RequestToken with
+      account = aliceAccount
+      instrument = btcInstrumentKey
+      amount = 1000.0
+  aliceCashHoldingCid <- submit bank do exerciseCmd aliceRequestCid RequestToken.Accept
+
+  -- Bob wants 2000 ETH and bank mints him
+  bobRequestCid <- submit bob do
+    createCmd RequestToken.RequestToken with
+      account = bobAccount
+      instrument = ethInstrumentKey
+      amount = 2000.0
+  bobCashHoldingCid <- submit bank do exerciseCmd bobRequestCid RequestToken.Accept
+
+  pure HoldingState with
+    alice
+    bank
+    bob
+    aliceAccount
+    bobAccount
+    btcInstrumentKey
+    ethInstrumentKey
+    tokenFactoryCid
+    aliceCashHoldingCid
+    bobCashHoldingCid
