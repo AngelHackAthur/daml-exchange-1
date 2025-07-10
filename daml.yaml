@@ -1,12 +1,34 @@
-sdk-version: 2.10.0
+sdk-version: 2.10.1
 name: exchange
 source: daml
 init-script: Main:setup
-version: 0.0.1
+version: 0.0.6
 dependencies:
   - daml-prim
   - daml-stdlib
   - daml-script
+data-dependencies:
+  # Interfaces
+  - .lib/daml-finance-interface-account.dar
+  - .lib/daml-finance-interface-holding.dar
+  - .lib/daml-finance-interface-instrument-base.dar
+  - .lib/daml-finance-interface-instrument-token.dar
+  - .lib/daml-finance-interface-lifecycle.dar
+  - .lib/daml-finance-interface-settlement.dar
+  - .lib/daml-finance-interface-types-common.dar
+  - .lib/daml-finance-interface-util.dar
+
+  # Implementations
+  - .lib/daml-finance-account.dar
+  - .lib/daml-finance-holding.dar
+  - .lib/daml-finance-instrument-token.dar
+  - .lib/daml-finance-lifecycle.dar
+  - .lib/daml-finance-settlement.dar
+start-navigator: no
+build-options:
+  - --target=1.17
+  - -Wno-upgrade-interfaces
+  - -Wno-upgrade-exceptions
 tests:
   - Test.PartyManagementTest:partyManagementTest
   - Test.PartyRegistryTest:partyRegistryTest
