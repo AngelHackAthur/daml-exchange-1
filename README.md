@@ -168,6 +168,14 @@ ownerLedgerCid5 <- submit owner do
 - Metadata supports extensible token information
 - Symbol-based token identification
 
+## Building
+
+Must use the correct DAML version to compile:
+
+```bash
+$ daml install project
+```
+
 ## Testing
 
 The project includes comprehensive tests in `TokenLedgerTest.daml`:
@@ -335,7 +343,7 @@ registerPartyAndUpdateContracts admin name = do
   updateAllContractsWithNewObservers admin
   return newParty
 
--- Efficient batch party registration  
+-- Efficient batch party registration
 registerPartiesAndUpdateContracts : Party -> [Text] -> Script [Party]
 registerPartiesAndUpdateContracts admin partyNames = do
   newParties <- allocateAndRegisterParties admin partyNames
@@ -381,10 +389,10 @@ updateAllContractsWithNewObservers admin = do
   tokenPairs <- query @TokenPair admin
   forA_ tokenPairs $ \(tokenPairCid, tokenPair) -> do
     when (tokenPair.admin == admin) $ do
-      newTokenPairCid <- submit admin do 
+      newTokenPairCid <- submit admin do
         exerciseCmd tokenPairCid UpdateTokenPairObservers
-  
-  -- Update TokenListing contracts  
+
+  -- Update TokenListing contracts
   tokenListings <- query @TokenListing admin
   forA_ tokenListings $ \(tokenListingCid, tokenListing) -> do
     when (tokenListing.admin == admin) $ do
@@ -399,7 +407,7 @@ Before using the token system, ensure parties are registered:
 1. **Build and Upload**: `daml build && daml ledger upload-dar .daml/dist/exchange-0.0.1.dar`
 2. **Initialize Registry**: `./party-mgr.sh init`
 3. **Register Token Owner**: `./party-mgr.sh add TokenOwner`
-4. **Register Token Holders**: 
+4. **Register Token Holders**:
    - Individual: `./party-mgr.sh add Alice`, `./party-mgr.sh add Bob`
    - Batch: `./party-mgr.sh add-batch Alice,Bob,Charlie,MarketMaker`
 5. **Verify Registration**: `./party-mgr.sh list`
