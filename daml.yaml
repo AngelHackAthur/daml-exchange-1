@@ -6,7 +6,7 @@ version: 0.0.6
 dependencies:
   - daml-prim
   - daml-stdlib
-  - daml-script
+  - daml-script-lts
 data-dependencies:
   # Interfaces
   - .lib/daml-finance-interface-account.dar
