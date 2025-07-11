@@ -42,13 +42,21 @@ runProvideLiquidity = do
     ; bobCashHoldingCid
     } <- setupHolding
 
-  -- Alice wants to provide liquidity and the bank accepts
+  -- Alice wants to provide BTC as liquidity and the bank accepts
   aliceLiquidityProviderRequest <- submit alice do
     createCmd TokenAction.ProvideLiquidity with
       liquidityProvider = aliceAccount
       lpCustodian = bankEthBtcPairAccount
       holdingCid = List.head aliceCashHoldingCid
-  bankEthHoldingCid <- submit bank do exerciseCmd aliceLiquidityProviderRequest TokenAction.AcceptLiquidity
+  bankBtcHoldingCid <- submit bank do exerciseCmd aliceLiquidityProviderRequest TokenAction.AcceptLiquidity
+
+  -- Bob wants to provide ETH as liqudity and the bank accepts
+  bobLiquidityProviderRequest <- submit bob do
+    createCmd TokenAction.ProvideLiquidity with
+      liquidityProvider = bobAccount
+      lpCustodian = bankEthBtcPairAccount
+      holdingCid = List.head bobCashHoldingCid
+  bankEthHoldingCid <- submit bank do exerciseCmd bobLiquidityProviderRequest TokenAction.AcceptLiquidity
 
   pure LiquidityProvideState with
     bank
@@ -62,4 +70,4 @@ runProvideLiquidity = do
     tokenFactoryCid
     aliceCashHoldingCid
     bobCashHoldingCid
-    bankCashHoldingCid = [bankEthHoldingCid]
+    bankCashHoldingCid = [bankBtcHoldingCid, bankEthHoldingCid]
