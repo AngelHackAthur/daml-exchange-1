@@ -49,8 +49,8 @@ runSpot = do
     createCmd TokenAction.Spot with
       traderAccount = aliceAccount
       tokenPairAccount = bankEthBtcPairAccount
-      traderHoldingCid = List.head aliceCashHoldingCid
-      pairHoldingCid = List.last bankCashHoldingCid
+      fromHoldingCid = List.head aliceCashHoldingCid
+      toHoldingCid = List.last bankCashHoldingCid
   (aliceNewEthHoldingCid, bankNewBtcHoldingCid) <- submit bank do exerciseCmd aliceSpotRequest TokenAction.AcceptSpot
 
   pure SpotState with
