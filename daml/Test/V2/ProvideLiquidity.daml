@@ -1,7 +1,7 @@
 module Test.V2.ProvideLiquidity where
 
 import Daml.Script
-import DA.List qualified as List (head)
+import DA.List qualified as List (head, last)
 import Daml.Finance.Interface.Holding.V4.Holding qualified as Holding (I)
 import Daml.Finance.Interface.Instrument.Token.V4.Factory qualified as TokenFactory (I)
 import Daml.Finance.Interface.Types.Common.V3.Types (AccountKey, InstrumentKey(..))
@@ -68,6 +68,6 @@ runProvideLiquidity = do
     btcInstrumentKey
     ethInstrumentKey
     tokenFactoryCid
-    aliceCashHoldingCid
-    bobCashHoldingCid
+    aliceCashHoldingCid = [List.last aliceCashHoldingCid]
+    bobCashHoldingCid = []
     bankCashHoldingCid = [bankBtcHoldingCid, bankEthHoldingCid]

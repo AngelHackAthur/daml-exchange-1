@@ -1,0 +1,68 @@
+module Test.V2.Spot where
+
+import Daml.Script
+import DA.List qualified as List (head, last)
+import Daml.Finance.Interface.Holding.V4.Holding qualified as Holding (I)
+import Daml.Finance.Interface.Instrument.Token.V4.Factory qualified as TokenFactory (I)
+import Daml.Finance.Interface.Types.Common.V3.Types (AccountKey, InstrumentKey(..))
+import Currency.TokenAction qualified as TokenAction (Spot(..), AcceptSpot(..))
+
+import Test.V2.ProvideLiquidity (LiquidityProvideState(..), runProvideLiquidity)
+
+data SpotState = SpotState
+  with
+    bank: Party
+    alice: Party
+    bob: Party
+    aliceAccount: AccountKey
+    bobAccount: AccountKey
+    bankEthBtcPairAccount: AccountKey
+    btcInstrumentKey: InstrumentKey
+    ethInstrumentKey: InstrumentKey
+    tokenFactoryCid: ContractId TokenFactory.I
+    aliceCashHoldingCid: [ContractId Holding.I]
+    bobCashHoldingCid: [ContractId Holding.I]
+    bankCashHoldingCid: [ContractId Holding.I]
+
+runSpot: Script SpotState
+runSpot = do
+
+  -- Execute the `runProvideLiquidity` script
+  -- Now Alice has 500 BTC remaining, bank has 1000 BTC and 2000 ETH as liquidity
+  LiquidityProvideState
+    { bank
+    ; alice
+    ; bob
+    ; aliceAccount
+    ; bobAccount
+    ; bankEthBtcPairAccount
+    ; btcInstrumentKey
+    ; ethInstrumentKey
+    ; tokenFactoryCid
+    ; aliceCashHoldingCid
+    ; bobCashHoldingCid
+    ; bankCashHoldingCid
+    } <- runProvideLiquidity
+
+  -- Alice wants to swap 500 BTC for approx 1000 ETH and the bank accepts
+  aliceSpotRequest <- submit alice do
+    createCmd TokenAction.Spot with
+      traderAccount = aliceAccount
+      tokenPairAccount = bankEthBtcPairAccount
+      traderHoldingCid = List.head aliceCashHoldingCid
+      pairHoldingCid = List.last bankCashHoldingCid
+  aliceNewEthHoldingCid <- submit bank do exerciseCmd aliceSpotRequest TokenAction.AcceptSpot
+
+  pure SpotState with
+    bank
+    alice
+    bob
+    aliceAccount
+    bobAccount
+    bankEthBtcPairAccount
+    btcInstrumentKey
+    ethInstrumentKey
+    tokenFactoryCid
+    aliceCashHoldingCid
+    bobCashHoldingCid
+    bankCashHoldingCid

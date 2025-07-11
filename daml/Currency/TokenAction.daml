@@ -6,6 +6,7 @@ import Daml.Finance.Interface.Holding.V4.Holding qualified as Holding (I)
 import Daml.Finance.Interface.Types.Common.V3.Types (AccountKey(..), InstrumentKey)
 import Daml.Finance.Interface.Util.V3.Common (qty)
 import Daml.Finance.Interface.Holding.V4.Transferable qualified as Transferable (Transfer(..), I)
+import Daml.Finance.Interface.Holding.V4.Util (getInstrument)
 
 template RequestToken
   with
@@ -28,7 +29,7 @@ template RequestToken
       do
         pure ()
 
-    choice WithdrawTokenRequest: ()
+    choice CancelTokenRequest: ()
       controller account.owner
       do
         pure ()
@@ -63,12 +64,54 @@ template ProvideLiquidity
       do
         pure ()
 
-    choice WithdrawLiquidity: ()
+    choice CancelLiquidity: ()
       controller liquidityProvider.owner
       do
         pure ()
 
--- template Spot
---   with
---     traderAccount: AccountKey
---     tokenPairAccount: AccountKey
+template Spot
+  with
+    traderAccount: AccountKey
+    tokenPairAccount: AccountKey
+    traderHoldingCid: ContractId Holding.I
+    pairHoldingCid: ContractId Holding.I -- TODO: Find a way to split this holding from pair liquidity
+  where
+    signatory traderAccount.owner
+    observer traderAccount.custodian
+
+    choice AcceptSpot: ContractId Holding.I
+      controller traderAccount.custodian
+      do
+        -- Validate
+        traderHolding <- fetch traderHoldingCid
+        pairHolding <- fetch pairHoldingCid
+        assertMsg "This holding does not belong to liquidity provider" ((view $ toInterface @Holding.I traderHolding).account == traderAccount)
+        assertMsg "Custodian is not consistent" (traderAccount.custodian == tokenPairAccount.custodian)
+        assertMsg "Invalid custodian account" (tokenPairAccount.owner == tokenPairAccount.custodian)
+        assertMsg "" ((view $ toInterface @Holding.I pairHolding).account == tokenPairAccount)
+        assertMsg "" ((getInstrument traderHolding).id /= (getInstrument pairHolding).id)
+
+        -- Receive this holding
+        let traderTransferableCid = coerceInterfaceContractId @Transferable.I traderHoldingCid
+        newTraderTransferableCid <- exercise traderTransferableCid Transferable.Transfer with
+          actors = fromList [traderAccount.owner, traderAccount.custodian]
+          newOwnerAccount = tokenPairAccount
+        
+        -- Return the holding of other token
+        -- TODO: Calculate rate here
+        let pairTransferableCid = coerceInterfaceContractId @Transferable.I pairHoldingCid
+        newPairTraderTransferableCid <- exercise traderTransferableCid Transferable.Transfer with
+          actors = fromList [traderAccount.owner, traderAccount.custodian]
+          newOwnerAccount = traderAccount
+
+        pure $ toInterfaceContractId @Holding.I newPairTraderTransferableCid
+    
+    choice DeclineSpot: ()
+      controller traderAccount.custodian
+      do
+        pure ()
+
+    choice CancelSpot: ()
+      controller traderAccount.owner
+      do
+        pure ()
