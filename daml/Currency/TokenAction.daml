@@ -1,9 +1,11 @@
 module Currency.TokenAction where
 
+import DA.Set (fromList)
 import Daml.Finance.Interface.Account.V4.Account qualified as Account (Credit(..), I, exerciseInterfaceByKey)
 import Daml.Finance.Interface.Holding.V4.Holding qualified as Holding (I)
 import Daml.Finance.Interface.Types.Common.V3.Types (AccountKey(..), InstrumentKey)
 import Daml.Finance.Interface.Util.V3.Common (qty)
+import Daml.Finance.Interface.Holding.V4.Transferable qualified as Transferable (Transfer(..), I)
 
 template RequestToken
   with
@@ -31,28 +33,37 @@ template RequestToken
       do
         pure ()
 
-template DepositToken
+template ProvideLiquidity
   with
-    account: AccountKey
-    instrument: InstrumentKey
-    amount: Decimal
+    liquidityProvider: AccountKey
+    lpCustodian: AccountKey
+    holdingCid: ContractId Holding.I
   where
-    signatory account.owner
-    observer account.custodian
-    ensure amount > 0.0
+    signatory liquidityProvider.owner
+    observer liquidityProvider.custodian
 
     choice AcceptTokenDeposit: ContractId Holding.I
-      controller account.custodian
+      controller liquidityProvider.custodian
       do
-        Account.exerciseInterfaceByKey @Account.I account account.custodian Account.Credit with
-          quantity = qty amount instrument
+        -- Validate
+        holding <- fetch holdingCid
+        assertMsg "This holding does not belong to liquidity provider" ((view $ toInterface @Holding.I holding).account == liquidityProvider)
+        assertMsg "Custodian is not consistent" (liquidityProvider.custodian == lpCustodian.custodian)
+        assertMsg "Invalid custodian account" (lpCustodian.owner == lpCustodian.custodian)
+
+        -- Deposit liquidity
+        let transferableCid = coerceInterfaceContractId @Transferable.I holdingCid
+        newTransferableCid <- exercise transferableCid Transferable.Transfer with
+          actors = fromList [liquidityProvider.owner, liquidityProvider.custodian]
+          newOwnerAccount = lpCustodian
+        pure $ toInterfaceContractId @Holding.I newTransferableCid
 
     choice DeclineTokenDeposit: ()
-      controller account.custodian
+      controller liquidityProvider.custodian
       do
         pure ()
 
     choice WithdrawTokenDeposit: ()
-      controller account.owner
+      controller liquidityProvider.owner
       do
         pure ()

@@ -32,7 +32,7 @@ template Request
       do
         let
           accountKey = AccountKey with
-            custodian -- This is equivalent to writing custodian = custodian
+            custodian
             owner
             id = Id label
           observersSet = Set.fromList observers
