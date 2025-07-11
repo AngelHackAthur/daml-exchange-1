@@ -1,4 +1,4 @@
-# DAML Token Exchange System - User Flow Chart
+# DAML Token Exchange System - User Flow Chart V2
 
 ## Overview
 
@@ -30,6 +30,7 @@ sequenceDiagram
         note over CommercialBank: Issue and Mint Token
         CentralBank ->> CentralBank: Issue new tokens X & Y
         CentralBank ->> CommercialBank: Mint X & Y to Token Pair Account
+		CommercialBank ->> CommercialBank: Set up X-Y rate
         CentralBank ->> LiquidityProvider: Mint X & Y to Liquidity Provider account
         CentralBank ->> Trader: Mint X to Trader account
     end
@@ -43,6 +44,14 @@ sequenceDiagram
     rect white
         note over CommercialBank: Swap X to get Y
         Trader ->> CommercialBank: Request to swap from X to Y
+		CommercialBank ->> CommercialBank: Calculate Y amount<br/>from X-Y rate and given X amount
         CommercialBank -->> Trader: Accept the swap, take X "holding" and return Y "holding"
     end
 ```
+
+## To improve
+
+- Implement the X-Y rate logic
+- Implement the logic to calculate Y-swap-amount from X-Y rate and given X-swap-amount
+- Implement the logic to split and merge "holdings"
+- Implement the logic to set up everything for `daml start` in `Main.daml`
