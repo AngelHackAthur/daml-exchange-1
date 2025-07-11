@@ -1,4 +1,4 @@
-module Scripts.V2.Utils where
+module Test.V2.Utils where
 
 import Daml.Script
 

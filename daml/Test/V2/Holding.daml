@@ -1,4 +1,4 @@
-module Scripts.V2.Holding where
+module Test.V2.Holding where
 
 import DA.Map qualified as Map (fromList)
 import DA.Set qualified as Set (fromList)
@@ -19,7 +19,7 @@ import Daml.Finance.Instrument.Token.V4.Factory qualified as Token (Factory(..))
 import Account.CreateAccount qualified as CreateAccount (Accept(..), Request(..))
 import Currency.RequestToken qualified as RequestToken (Accept(..), RequestToken(..))
 
-import Scripts.V2.Utils (createHoldingFactory, createParty)
+import Test.V2.Utils (createHoldingFactory, createParty)
 
 data HoldingState = HoldingState
   with
@@ -93,7 +93,7 @@ setupHolding = do
       description = "Account of Bob at Bank"
       accountFactoryCid
       holdingFactory
-      observers = [alice]
+      observers = []
 
   -- Prepare token metadata
   let
@@ -133,7 +133,7 @@ setupHolding = do
       account = aliceAccount
       instrument = btcInstrumentKey
       amount = 1000.0
-  aliceCashHoldingCid <- submit bank do exerciseCmd aliceRequestCid RequestToken.Accept
+  aliceBtcHoldingCid <- submit bank do exerciseCmd aliceRequestCid RequestToken.Accept
 
   -- Bob wants 2000 ETH and bank mints him
   bobRequestCid <- submit bob do
@@ -141,7 +141,7 @@ setupHolding = do
       account = bobAccount
       instrument = ethInstrumentKey
       amount = 2000.0
-  bobCashHoldingCid <- submit bank do exerciseCmd bobRequestCid RequestToken.Accept
+  bobEthHoldingCid <- submit bank do exerciseCmd bobRequestCid RequestToken.Accept
 
   pure HoldingState with
     alice
@@ -152,5 +152,5 @@ setupHolding = do
     btcInstrumentKey
     ethInstrumentKey
     tokenFactoryCid
-    aliceCashHoldingCid
-    bobCashHoldingCid
+    aliceCashHoldingCid = aliceBtcHoldingCid
+    bobCashHoldingCid = bobEthHoldingCid
