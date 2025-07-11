@@ -34,6 +34,7 @@ data HoldingState = HoldingState
     tokenFactoryCid : ContractId TokenFactory.I
     aliceCashHoldingCid : [ContractId Holding.I]
     bobCashHoldingCid: [ContractId Holding.I]
+    bankCashHoldingCid: [ContractId Holding.I]
 
 setupHolding : Script HoldingState
 setupHolding = do
@@ -70,7 +71,7 @@ setupHolding = do
       controllers = Account.Controllers with
         outgoing = Set.singleton bank
         incoming = Set.singleton bank
-      observers = mempty
+      observers = Map.fromList [("AccountObservers", Set.fromList [alice, bob])]
 
   -- Alice opens her new account at the Bank
   aliceRequestCid <- submit alice do
@@ -170,3 +171,4 @@ setupHolding = do
     tokenFactoryCid
     aliceCashHoldingCid = [aliceBtcHoldingCid1, aliceBtcHoldingCid2]
     bobCashHoldingCid = [bobEthHoldingCid]
+    bankCashHoldingCid = [bankEthHoldingCid]
