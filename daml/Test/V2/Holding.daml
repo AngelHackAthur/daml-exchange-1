@@ -31,8 +31,8 @@ data HoldingState = HoldingState
     btcInstrumentKey: InstrumentKey
     ethInstrumentKey: InstrumentKey
     tokenFactoryCid : ContractId TokenFactory.I
-    aliceCashHoldingCid : ContractId Holding.I
-    bobCashHoldingCid: ContractId Holding.I
+    aliceCashHoldingCid : [ContractId Holding.I]
+    bobCashHoldingCid: [ContractId Holding.I]
 
 
 -- | Test script that
@@ -128,12 +128,20 @@ setupHolding = do
       observers = mempty
 
   -- Alice wants 1000 BTC and bank mints her
-  aliceRequestCid <- submit alice do
+  aliceRequestCid1 <- submit alice do
     createCmd RequestToken.RequestToken with
       account = aliceAccount
       instrument = btcInstrumentKey
       amount = 1000.0
-  aliceBtcHoldingCid <- submit bank do exerciseCmd aliceRequestCid RequestToken.Accept
+  aliceBtcHoldingCid1 <- submit bank do exerciseCmd aliceRequestCid1 RequestToken.Accept
+
+  -- Alice wants 500 BTC and bank mints her
+  aliceRequestCid2 <- submit alice do
+    createCmd RequestToken.RequestToken with
+      account = aliceAccount
+      instrument = btcInstrumentKey
+      amount = 500.0
+  aliceBtcHoldingCid2 <- submit bank do exerciseCmd aliceRequestCid2 RequestToken.Accept
 
   -- Bob wants 2000 ETH and bank mints him
   bobRequestCid <- submit bob do
@@ -152,5 +160,5 @@ setupHolding = do
     btcInstrumentKey
     ethInstrumentKey
     tokenFactoryCid
-    aliceCashHoldingCid = aliceBtcHoldingCid
-    bobCashHoldingCid = bobEthHoldingCid
+    aliceCashHoldingCid = [aliceBtcHoldingCid1, aliceBtcHoldingCid2]
+    bobCashHoldingCid = [bobEthHoldingCid]
