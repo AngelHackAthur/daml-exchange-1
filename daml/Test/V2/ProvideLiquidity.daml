@@ -1,0 +1,65 @@
+module Test.V2.ProvideLiquidity where
+
+import Daml.Script
+import DA.List qualified as List (head)
+import Daml.Finance.Interface.Holding.V4.Holding qualified as Holding (I)
+import Daml.Finance.Interface.Instrument.Token.V4.Factory qualified as TokenFactory (I)
+import Daml.Finance.Interface.Types.Common.V3.Types (AccountKey, InstrumentKey(..))
+import Currency.TokenAction qualified as TokenAction (ProvideLiquidity(..), AcceptLiquidity(..))
+
+import Test.V2.Holding (HoldingState(..), setupHolding)
+
+data LiquidityProvideState = LiquidityProvideState
+  with
+    alice: Party
+    bank: Party
+    bob: Party
+    aliceAccount: AccountKey
+    bankAccount: AccountKey
+    bobAccount: AccountKey
+    btcInstrumentKey: InstrumentKey
+    ethInstrumentKey: InstrumentKey
+    tokenFactoryCid: ContractId TokenFactory.I
+    aliceCashHoldingCid: [ContractId Holding.I]
+    bobCashHoldingCid: [ContractId Holding.I]
+    bankCashHoldingCid: [ContractId Holding.I]
+
+runProvideLiquidity: Script LiquidityProvideState
+runProvideLiquidity = do
+
+  -- Execute the `setupHolding` script. Alice now holds 1500 BTC in her account at the Bank.
+  HoldingState
+    { alice
+    ; bank
+    ; bob
+    ; aliceAccount
+    ; bankAccount
+    ; bobAccount
+    ; btcInstrumentKey
+    ; ethInstrumentKey
+    ; tokenFactoryCid
+    ; aliceCashHoldingCid
+    ; bobCashHoldingCid
+    } <- setupHolding
+
+  -- Alice wants to provide liquidity and the bank accepts
+  aliceLiquidityProviderRequest <- submit alice do
+    createCmd TokenAction.ProvideLiquidity with
+      liquidityProvider = aliceAccount
+      lpCustodian = bankAccount
+      holdingCid = List.head aliceCashHoldingCid
+  bankEthHoldingCid <- submit bank do exerciseCmd aliceLiquidityProviderRequest TokenAction.AcceptLiquidity
+
+  pure LiquidityProvideState with
+    alice
+    bank
+    bob
+    aliceAccount
+    bankAccount
+    bobAccount
+    btcInstrumentKey
+    ethInstrumentKey
+    tokenFactoryCid
+    aliceCashHoldingCid
+    bobCashHoldingCid
+    bankCashHoldingCid = [bankEthHoldingCid]

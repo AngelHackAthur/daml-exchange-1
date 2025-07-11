@@ -3,40 +3,35 @@ module Test.V2.Holding where
 import DA.Map qualified as Map (fromList)
 import DA.Set qualified as Set (fromList, singleton)
 import Daml.Script
-
--- INTERFACE DEPENDENCIES --
 import Daml.Finance.Interface.Account.V4.Account qualified as Account (Controllers(..))
 import Daml.Finance.Interface.Account.V4.Factory qualified as AccountFactory (Create(..), I)
 import Daml.Finance.Interface.Holding.V4.Holding qualified as Holding (I)
 import Daml.Finance.Interface.Instrument.Token.V4.Factory qualified as TokenFactory (Create(..), I)
 import Daml.Finance.Interface.Instrument.Token.V4.Types (Token(..))
 import Daml.Finance.Interface.Types.Common.V3.Types (AccountKey(..), HoldingStandard(..), Id(..), InstrumentKey(..))
-
--- IMPLEMENTATION DEPENDENCIES --
 import Daml.Finance.Account.V4.Account qualified as Account (Factory(..))
 import Daml.Finance.Holding.V4.Factory qualified as Holding (Factory(..))
 import Daml.Finance.Instrument.Token.V4.Factory qualified as Token (Factory(..))
-
 import Account.CreateAccount qualified as CreateAccount (Accept(..), Request(..))
-import Currency.TokenAction qualified as TokenAction (AcceptTokenRequest(..), RequestToken(..), ProvideLiquidity(..), AcceptLiquidity(..))
+import Currency.TokenAction qualified as TokenAction (AcceptTokenRequest(..), RequestToken(..))
 
 import Test.V2.Utils (createHoldingFactory, createParty)
 
 data HoldingState = HoldingState
   with
-    alice : Party
-    bank : Party
+    alice: Party
+    bank: Party
     bob: Party
-    aliceAccount : AccountKey
-    bobAccount : AccountKey
+    aliceAccount: AccountKey
+    bankAccount: AccountKey
+    bobAccount: AccountKey
     btcInstrumentKey: InstrumentKey
     ethInstrumentKey: InstrumentKey
-    tokenFactoryCid : ContractId TokenFactory.I
-    aliceCashHoldingCid : [ContractId Holding.I]
+    tokenFactoryCid: ContractId TokenFactory.I
+    aliceCashHoldingCid: [ContractId Holding.I]
     bobCashHoldingCid: [ContractId Holding.I]
-    bankCashHoldingCid: [ContractId Holding.I]
 
-setupHolding : Script HoldingState
+setupHolding: Script HoldingState
 setupHolding = do
 
   -- Allocate parties
@@ -152,23 +147,15 @@ setupHolding = do
       amount = 2000.0
   bobEthHoldingCid <- submit bank do exerciseCmd bobRequestCid TokenAction.AcceptTokenRequest
 
-  -- Alice deposits 1000 BTC to the Bank (for interest, maybe)
-  aliceLiquidityProviderRequest <- submit alice do
-    createCmd TokenAction.ProvideLiquidity with
-      liquidityProvider = aliceAccount
-      lpCustodian = bankAccount
-      holdingCid = aliceBtcHoldingCid1
-  bankEthHoldingCid <- submit bank do exerciseCmd aliceLiquidityProviderRequest TokenAction.AcceptLiquidity
-
   pure HoldingState with
     alice
     bank
     bob
     aliceAccount
+    bankAccount
     bobAccount
     btcInstrumentKey
     ethInstrumentKey
     tokenFactoryCid
     aliceCashHoldingCid = [aliceBtcHoldingCid1, aliceBtcHoldingCid2]
     bobCashHoldingCid = [bobEthHoldingCid]
-    bankCashHoldingCid = [bankEthHoldingCid]
