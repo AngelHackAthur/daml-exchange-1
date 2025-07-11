@@ -79,7 +79,7 @@ template Spot
     signatory traderAccount.owner
     observer traderAccount.custodian
 
-    choice AcceptSpot: ContractId Holding.I
+    choice AcceptSpot: (ContractId Holding.I, ContractId Holding.I)
       controller traderAccount.custodian
       do
         -- Validate
@@ -100,11 +100,11 @@ template Spot
         -- Return the holding of other token
         -- TODO: Calculate rate here
         let pairTransferableCid = coerceInterfaceContractId @Transferable.I pairHoldingCid
-        newPairTraderTransferableCid <- exercise traderTransferableCid Transferable.Transfer with
+        newPairTransferableCid <- exercise pairTransferableCid Transferable.Transfer with
           actors = fromList [traderAccount.owner, traderAccount.custodian]
           newOwnerAccount = traderAccount
 
-        pure $ toInterfaceContractId @Holding.I newPairTraderTransferableCid
+        pure $ (toInterfaceContractId @Holding.I newPairTransferableCid, toInterfaceContractId @Holding.I newTraderTransferableCid)
     
     choice DeclineSpot: ()
       controller traderAccount.custodian

@@ -51,7 +51,7 @@ runSpot = do
       tokenPairAccount = bankEthBtcPairAccount
       traderHoldingCid = List.head aliceCashHoldingCid
       pairHoldingCid = List.last bankCashHoldingCid
-  aliceNewEthHoldingCid <- submit bank do exerciseCmd aliceSpotRequest TokenAction.AcceptSpot
+  (aliceNewEthHoldingCid, bankNewBtcHoldingCid) <- submit bank do exerciseCmd aliceSpotRequest TokenAction.AcceptSpot
 
   pure SpotState with
     bank
@@ -63,6 +63,6 @@ runSpot = do
     btcInstrumentKey
     ethInstrumentKey
     tokenFactoryCid
-    aliceCashHoldingCid
+    aliceCashHoldingCid = [aliceNewEthHoldingCid]
     bobCashHoldingCid
-    bankCashHoldingCid
+    bankCashHoldingCid = [bankNewBtcHoldingCid]
