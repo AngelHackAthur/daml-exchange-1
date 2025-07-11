@@ -42,7 +42,7 @@ template ProvideLiquidity
     signatory liquidityProvider.owner
     observer liquidityProvider.custodian
 
-    choice AcceptTokenDeposit: ContractId Holding.I
+    choice AcceptLiquidity: ContractId Holding.I
       controller liquidityProvider.custodian
       do
         -- Validate
@@ -58,12 +58,12 @@ template ProvideLiquidity
           newOwnerAccount = lpCustodian
         pure $ toInterfaceContractId @Holding.I newTransferableCid
 
-    choice DeclineTokenDeposit: ()
+    choice DeclineLiquidity: ()
       controller liquidityProvider.custodian
       do
         pure ()
 
-    choice WithdrawTokenDeposit: ()
+    choice WithdrawLiquidity: ()
       controller liquidityProvider.owner
       do
         pure ()

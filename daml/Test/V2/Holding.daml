@@ -18,7 +18,7 @@ import Daml.Finance.Holding.V4.Factory qualified as Holding (Factory(..))
 import Daml.Finance.Instrument.Token.V4.Factory qualified as Token (Factory(..))
 
 import Account.CreateAccount qualified as CreateAccount (Accept(..), Request(..))
-import Currency.TokenAction qualified as TokenAction (AcceptTokenRequest(..), RequestToken(..), ProvideLiquidity(..), AcceptTokenDeposit(..))
+import Currency.TokenAction qualified as TokenAction (AcceptTokenRequest(..), RequestToken(..), ProvideLiquidity(..), AcceptLiquidity(..))
 
 import Test.V2.Utils (createHoldingFactory, createParty)
 
@@ -157,6 +157,7 @@ setupHolding = do
       liquidityProvider = aliceAccount
       lpCustodian = bankAccount
       holdingCid = aliceBtcHoldingCid1
+  bankEthHoldingCid <- submit bank do exerciseCmd aliceLiquidityProviderRequest TokenAction.AcceptLiquidity
 
   pure HoldingState with
     alice
