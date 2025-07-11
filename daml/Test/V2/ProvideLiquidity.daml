@@ -11,12 +11,12 @@ import Test.V2.Holding (HoldingState(..), setupHolding)
 
 data LiquidityProvideState = LiquidityProvideState
   with
-    alice: Party
     bank: Party
+    alice: Party
     bob: Party
     aliceAccount: AccountKey
-    bankAccount: AccountKey
     bobAccount: AccountKey
+    bankEthBtcPairAccount: AccountKey
     btcInstrumentKey: InstrumentKey
     ethInstrumentKey: InstrumentKey
     tokenFactoryCid: ContractId TokenFactory.I
@@ -33,7 +33,7 @@ runProvideLiquidity = do
     ; bank
     ; bob
     ; aliceAccount
-    ; bankAccount
+    ; bankEthBtcPairAccount
     ; bobAccount
     ; btcInstrumentKey
     ; ethInstrumentKey
@@ -46,17 +46,17 @@ runProvideLiquidity = do
   aliceLiquidityProviderRequest <- submit alice do
     createCmd TokenAction.ProvideLiquidity with
       liquidityProvider = aliceAccount
-      lpCustodian = bankAccount
+      lpCustodian = bankEthBtcPairAccount
       holdingCid = List.head aliceCashHoldingCid
   bankEthHoldingCid <- submit bank do exerciseCmd aliceLiquidityProviderRequest TokenAction.AcceptLiquidity
 
   pure LiquidityProvideState with
-    alice
     bank
+    alice
     bob
     aliceAccount
-    bankAccount
     bobAccount
+    bankEthBtcPairAccount
     btcInstrumentKey
     ethInstrumentKey
     tokenFactoryCid

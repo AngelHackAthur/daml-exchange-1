@@ -19,12 +19,12 @@ import Test.V2.Utils (createHoldingFactory, createParty)
 
 data HoldingState = HoldingState
   with
-    alice: Party
     bank: Party
+    alice: Party
     bob: Party
     aliceAccount: AccountKey
-    bankAccount: AccountKey
     bobAccount: AccountKey
+    bankEthBtcPairAccount: AccountKey
     btcInstrumentKey: InstrumentKey
     ethInstrumentKey: InstrumentKey
     tokenFactoryCid: ContractId TokenFactory.I
@@ -52,15 +52,15 @@ setupHolding = do
       provider = bank
       observers = mempty
   
-  -- Bank sets up itself a default account
+  -- Bank sets up an account to hold pair ETH-BTC
   let
-    bankAccount = AccountKey with
+    bankEthBtcPairAccount = AccountKey with
       custodian = bank
       owner = bank
-      id = Id "Techcombank"
-  bankAccountCid <- submit bank do
+      id = Id "Techcombank[ETH-BTC]"
+  bankEthBtcPairAccountCid <- submit bank do
     exerciseCmd accountFactoryCid AccountFactory.Create with
-      account = bankAccount
+      account = bankEthBtcPairAccount
       description = "Techcombank Official Account"
       holdingFactory
       controllers = Account.Controllers with
@@ -148,12 +148,12 @@ setupHolding = do
   bobEthHoldingCid <- submit bank do exerciseCmd bobRequestCid TokenAction.AcceptTokenRequest
 
   pure HoldingState with
-    alice
     bank
+    alice
     bob
     aliceAccount
-    bankAccount
     bobAccount
+    bankEthBtcPairAccount
     btcInstrumentKey
     ethInstrumentKey
     tokenFactoryCid
