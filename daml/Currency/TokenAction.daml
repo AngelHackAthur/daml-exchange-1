@@ -1,0 +1,58 @@
+module Currency.TokenAction where
+
+import Daml.Finance.Interface.Account.V4.Account qualified as Account (Credit(..), I, exerciseInterfaceByKey)
+import Daml.Finance.Interface.Holding.V4.Holding qualified as Holding (I)
+import Daml.Finance.Interface.Types.Common.V3.Types (AccountKey(..), InstrumentKey)
+import Daml.Finance.Interface.Util.V3.Common (qty)
+
+template RequestToken
+  with
+    account: AccountKey
+    instrument: InstrumentKey
+    amount: Decimal
+  where
+    signatory account.owner
+    observer account.custodian
+    ensure amount > 0.0
+
+    choice AcceptTokenRequest: ContractId Holding.I
+      controller account.custodian
+      do
+        Account.exerciseInterfaceByKey @Account.I account account.custodian Account.Credit with
+          quantity = qty amount instrument
+
+    choice DeclineTokenRequest: ()
+      controller account.custodian
+      do
+        pure ()
+
+    choice WithdrawTokenRequest: ()
+      controller account.owner
+      do
+        pure ()
+
+template DepositToken
+  with
+    account: AccountKey
+    instrument: InstrumentKey
+    amount: Decimal
+  where
+    signatory account.owner
+    observer account.custodian
+    ensure amount > 0.0
+
+    choice AcceptTokenDeposit: ContractId Holding.I
+      controller account.custodian
+      do
+        Account.exerciseInterfaceByKey @Account.I account account.custodian Account.Credit with
+          quantity = qty amount instrument
+
+    choice DeclineTokenDeposit: ()
+      controller account.custodian
+      do
+        pure ()
+
+    choice WithdrawTokenDeposit: ()
+      controller account.owner
+      do
+        pure ()

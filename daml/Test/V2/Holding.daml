@@ -1,15 +1,16 @@
 module Test.V2.Holding where
 
 import DA.Map qualified as Map (fromList)
-import DA.Set qualified as Set (fromList)
+import DA.Set qualified as Set (fromList, singleton)
 import Daml.Script
 
 -- INTERFACE DEPENDENCIES --
-import Daml.Finance.Interface.Account.V4.Factory qualified as AccountFactory (I)
+import Daml.Finance.Interface.Account.V4.Account qualified as Account (Controllers(..))
+import Daml.Finance.Interface.Account.V4.Factory qualified as AccountFactory (Create(..), I)
 import Daml.Finance.Interface.Holding.V4.Holding qualified as Holding (I)
 import Daml.Finance.Interface.Instrument.Token.V4.Factory qualified as TokenFactory (Create(..), I)
 import Daml.Finance.Interface.Instrument.Token.V4.Types (Token(..))
-import Daml.Finance.Interface.Types.Common.V3.Types (AccountKey, HoldingStandard(..), Id(..), InstrumentKey(..))
+import Daml.Finance.Interface.Types.Common.V3.Types (AccountKey(..), HoldingStandard(..), Id(..), InstrumentKey(..))
 
 -- IMPLEMENTATION DEPENDENCIES --
 import Daml.Finance.Account.V4.Account qualified as Account (Factory(..))
@@ -17,7 +18,7 @@ import Daml.Finance.Holding.V4.Factory qualified as Holding (Factory(..))
 import Daml.Finance.Instrument.Token.V4.Factory qualified as Token (Factory(..))
 
 import Account.CreateAccount qualified as CreateAccount (Accept(..), Request(..))
-import Currency.RequestToken qualified as RequestToken (Accept(..), RequestToken(..))
+import Currency.TokenAction qualified as TokenAction (AcceptTokenRequest(..), RequestToken(..))
 
 import Test.V2.Utils (createHoldingFactory, createParty)
 
@@ -34,45 +35,42 @@ data HoldingState = HoldingState
     aliceCashHoldingCid : [ContractId Holding.I]
     bobCashHoldingCid: [ContractId Holding.I]
 
-
--- | Test script that
--- 1. creates accounts for Alice and Bob at the Bank
--- 2. issues a new token
--- 3. credits a cash holding to Alice in her bank account
 setupHolding : Script HoldingState
 setupHolding = do
 
   -- Allocate parties
   [alice, bank, bob] <- mapA createParty ["Alice", "Techcombank", "Bob"]
 
-  -- Account Factory (it is used by the bank to create accounts)
-  -- CREATE_ACCOUNT_FACTORY_BEGIN
+  -- Initial setup
   accountFactoryCid <- toInterfaceContractId @AccountFactory.I <$> submit bank do
     createCmd Account.Factory with
       provider = bank
       observers = mempty
-  -- CREATE_ACCOUNT_FACTORY_END
-
-  -- Holding Factory (it is used by the bank to create holdings with the desired implementation)
-  -- CREATE_HOLDING_FACTORY_BEGIN
   holdingFactory <- createHoldingFactory
     Holding.Factory with
       provider = bank
       id = Id "Holding Factory"
       observers = Map.fromList [("Settlers", Set.fromList [alice, bob])]
-  -- CREATE_HOLDING_FACTORY_END
-
-  -- Instrument Factory (it is used by the bank to create instruments with the desired
-  -- implementation)
-  -- CREATE_INSTRUMENT_FACTORY_BEGIN
   tokenFactoryCid <- toInterfaceContractId @TokenFactory.I <$> submit bank do
     createCmd Token.Factory with
       provider = bank
       observers = mempty
-  -- CREATE_INSTRUMENT_FACTORY_END
+  
+  -- Bank sets up itself a default account
+  bankAccount <- submit bank do
+    exerciseCmd accountFactoryCid AccountFactory.Create with
+      account = AccountKey with
+        owner = bank
+        custodian = bank
+        id = Id "Techcombank"
+      description = "Techcombank Official Account"
+      holdingFactory
+      controllers = Account.Controllers with
+        outgoing = Set.singleton bank
+        incoming = Set.singleton bank
+      observers = mempty
 
-  -- Alice sets up an account at the Bank
-  -- SETUP_ALICE_ACCOUNT_BEGIN
+  -- Alice opens her new account at the Bank
   aliceRequestCid <- submit alice do
     createCmd CreateAccount.Request with
       owner = alice
@@ -85,7 +83,7 @@ setupHolding = do
       holdingFactory
       observers = []
 
-  -- Bob sets up his new account at the Bank
+  -- Bob opens his new account at the Bank
   bobRequestCid <- submit bob do createCmd CreateAccount.Request with owner = bob; custodian = bank
   bobAccount <- submit bank do
     exerciseCmd bobRequestCid CreateAccount.Accept with
@@ -129,27 +127,29 @@ setupHolding = do
 
   -- Alice wants 1000 BTC and bank mints her
   aliceRequestCid1 <- submit alice do
-    createCmd RequestToken.RequestToken with
+    createCmd TokenAction.RequestToken with
       account = aliceAccount
       instrument = btcInstrumentKey
       amount = 1000.0
-  aliceBtcHoldingCid1 <- submit bank do exerciseCmd aliceRequestCid1 RequestToken.Accept
+  aliceBtcHoldingCid1 <- submit bank do exerciseCmd aliceRequestCid1 TokenAction.AcceptTokenRequest
 
-  -- Alice wants 500 BTC and bank mints her
+  -- Alice wants 500 BTC more and bank mints her
   aliceRequestCid2 <- submit alice do
-    createCmd RequestToken.RequestToken with
+    createCmd TokenAction.RequestToken with
       account = aliceAccount
       instrument = btcInstrumentKey
       amount = 500.0
-  aliceBtcHoldingCid2 <- submit bank do exerciseCmd aliceRequestCid2 RequestToken.Accept
+  aliceBtcHoldingCid2 <- submit bank do exerciseCmd aliceRequestCid2 TokenAction.AcceptTokenRequest
 
   -- Bob wants 2000 ETH and bank mints him
   bobRequestCid <- submit bob do
-    createCmd RequestToken.RequestToken with
+    createCmd TokenAction.RequestToken with
       account = bobAccount
       instrument = ethInstrumentKey
       amount = 2000.0
-  bobEthHoldingCid <- submit bank do exerciseCmd bobRequestCid RequestToken.Accept
+  bobEthHoldingCid <- submit bank do exerciseCmd bobRequestCid TokenAction.AcceptTokenRequest
+
+  -- Alice deposits 1000 BTC to the Bank (for interest, maybe)
 
   pure HoldingState with
     alice
