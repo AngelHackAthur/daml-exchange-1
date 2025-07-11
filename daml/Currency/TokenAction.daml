@@ -36,8 +36,8 @@ template RequestToken
 template ProvideLiquidity
   with
     liquidityProvider: AccountKey
-    lpCustodian: AccountKey
-    holdingCid: ContractId Holding.I
+    tokenPairAccount: AccountKey
+    lpHoldingCid: ContractId Holding.I
   where
     signatory liquidityProvider.owner
     observer liquidityProvider.custodian
@@ -46,16 +46,16 @@ template ProvideLiquidity
       controller liquidityProvider.custodian
       do
         -- Validate
-        holding <- fetch holdingCid
-        assertMsg "This holding does not belong to liquidity provider" ((view $ toInterface @Holding.I holding).account == liquidityProvider)
-        assertMsg "Custodian is not consistent" (liquidityProvider.custodian == lpCustodian.custodian)
-        assertMsg "Invalid custodian account" (lpCustodian.owner == lpCustodian.custodian)
+        lpHolding <- fetch lpHoldingCid
+        assertMsg "This holding does not belong to liquidity provider" ((view $ toInterface @Holding.I lpHolding).account == liquidityProvider)
+        assertMsg "Custodian is not consistent" (liquidityProvider.custodian == tokenPairAccount.custodian)
+        assertMsg "Invalid custodian account" (tokenPairAccount.owner == tokenPairAccount.custodian)
 
         -- Deposit liquidity
-        let transferableCid = coerceInterfaceContractId @Transferable.I holdingCid
+        let transferableCid = coerceInterfaceContractId @Transferable.I lpHoldingCid
         newTransferableCid <- exercise transferableCid Transferable.Transfer with
           actors = fromList [liquidityProvider.owner, liquidityProvider.custodian]
-          newOwnerAccount = lpCustodian
+          newOwnerAccount = tokenPairAccount
         pure $ toInterfaceContractId @Holding.I newTransferableCid
 
     choice DeclineLiquidity: ()
@@ -67,3 +67,8 @@ template ProvideLiquidity
       controller liquidityProvider.owner
       do
         pure ()
+
+-- template Spot
+--   with
+--     traderAccount: AccountKey
+--     tokenPairAccount: AccountKey
