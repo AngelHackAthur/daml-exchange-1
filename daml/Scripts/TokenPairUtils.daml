@@ -3,6 +3,8 @@ module Scripts.TokenPairUtils where
 import Daml.Script
 import Exchange.TokenPair
 import Exchange.TokenPairData
+import Exchange.TokenPairRate
+import Daml.Finance.Interface.Types.Common.V3.Types (AccountKey(..), InstrumentKey(..))
 
 validateActiveTokenPairs: Party -> (Party, Text) -> Script ()
 validateActiveTokenPairs admin tokenMasterKey = do
@@ -21,3 +23,19 @@ getActiveTokenPairByKey requester tokenPairKey = do
   case activeTokenPairOpt of
     Some (activeTokenPairCid, _) -> return (Some activeTokenPairCid)
     None -> return None
+
+createTokenPairRates: AccountKey -> InstrumentKey -> InstrumentKey -> Decimal -> [Party] -> Update ()
+createTokenPairRates pairAccountKey token0 token1 quote observers = do
+  create TokenPairRate with
+    pairAccountKey = pairAccountKey
+    token0 = token0
+    token1 = token1
+    quote = quote
+    observers = observers
+  create TokenPairRate with
+    pairAccountKey = pairAccountKey
+    token0 = token1
+    token1 = token0
+    quote = 1.0 / quote
+    observers = observers
+  return ()
