@@ -127,7 +127,6 @@ setupHolding = do
   -- Bank sets up trading price
   submit bank do
     createCmd TokenPairRate.TokenPairRate with
-      bank = bank
       pairAccountKey = bankEthBtcPairAccount
       token0 = btcInstrumentKey
       token1 = ethInstrumentKey
