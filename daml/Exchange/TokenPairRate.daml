@@ -1,0 +1,19 @@
+module Exchange.TokenPairRate where
+
+import Daml.Finance.Interface.Types.Common.V3.Types (AccountKey(..), InstrumentKey)
+
+template TokenPairRate
+  with
+    bank: Party
+    pairAccountKey: AccountKey
+    token0: InstrumentKey
+    token1: InstrumentKey
+    quote: Decimal -- 1 token0 = 'quote' token 1
+    observers: [Party]
+  where
+    signatory bank
+    observer observers
+    key (bank, pairAccountKey, token0, token1): (Party, AccountKey, InstrumentKey, InstrumentKey)
+    maintainer key._1
+    ensure token0.id /= token1.id && bank == pairAccountKey.owner && bank == pairAccountKey.custodian
+    
