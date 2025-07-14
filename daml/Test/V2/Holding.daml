@@ -14,7 +14,7 @@ import Daml.Finance.Holding.V4.Factory qualified as Holding (Factory(..))
 import Daml.Finance.Instrument.Token.V4.Factory qualified as Token (Factory(..))
 import Account.CreateAccount qualified as CreateAccount (Accept(..), Request(..))
 import Currency.TokenAction qualified as TokenAction (AcceptTokenRequest(..), RequestToken(..))
-import Exchange.TokenPairRate qualified as TokenPairRate (TokenPairRate(..))
+import Scripts.TokenPairUtils (createTokenPairRates)
 
 import Test.V2.Utils (createHoldingFactory, createParty)
 
@@ -125,13 +125,7 @@ setupHolding = do
       observers = mempty
   
   -- Bank sets up trading price
-  submit bank do
-    createCmd TokenPairRate.TokenPairRate with
-      pairAccountKey = bankEthBtcPairAccount
-      token0 = btcInstrumentKey
-      token1 = ethInstrumentKey
-      quote = 10.5
-      observers = [alice, bob]
+  createTokenPairRates bankEthBtcPairAccount btcInstrumentKey ethInstrumentKey 10.5 [alice, bob]
 
   -- Alice wants 1000 BTC and bank mints her
   aliceRequestCid1 <- submit alice do

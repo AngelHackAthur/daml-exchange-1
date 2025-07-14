@@ -24,18 +24,21 @@ getActiveTokenPairByKey requester tokenPairKey = do
     Some (activeTokenPairCid, _) -> return (Some activeTokenPairCid)
     None -> return None
 
-createTokenPairRates: AccountKey -> InstrumentKey -> InstrumentKey -> Decimal -> [Party] -> Update ()
+createTokenPairRates: AccountKey -> InstrumentKey -> InstrumentKey -> Decimal -> [Party] -> Script ()
 createTokenPairRates pairAccountKey token0 token1 quote observers = do
-  create TokenPairRate with
-    pairAccountKey = pairAccountKey
-    token0 = token0
-    token1 = token1
-    quote = quote
-    observers = observers
-  create TokenPairRate with
-    pairAccountKey = pairAccountKey
-    token0 = token1
-    token1 = token0
-    quote = 1.0 / quote
-    observers = observers
+  assertMsg "Invalid Token Pair" (pairAccountKey.owner == pairAccountKey.custodian)
+  submit pairAccountKey.owner do
+    createCmd TokenPairRate with
+      pairAccountKey = pairAccountKey
+      token0 = token0
+      token1 = token1
+      quote = quote
+      observers = observers
+  submit pairAccountKey.owner do
+    createCmd TokenPairRate with
+      pairAccountKey = pairAccountKey
+      token0 = token1
+      token1 = token0
+      quote = 1.0 / quote
+      observers = observers
   return ()
