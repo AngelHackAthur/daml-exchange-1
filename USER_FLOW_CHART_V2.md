@@ -18,7 +18,7 @@ sequenceDiagram
     participant Trader
 
     rect white
-        note over CommercialBank, LiquidityProvider: Initialize Bank Accounts
+        note over CommercialBank, Trader: Initialize Bank Accounts
         CommercialBank ->> CommercialBank: Create Token Pair account<br/>[Commercial Bank owns]
         Trader ->> CommercialBank: Request to create Trader account
         CommercialBank -->> Trader: Account created<br/>[Trader owns]
@@ -27,7 +27,7 @@ sequenceDiagram
     end
 
     rect white
-        note over CommercialBank: Issue and Mint Token
+        note over CentralBank, Trader: Issue and Mint Token
         CentralBank ->> CentralBank: Issue new tokens X & Y
         CentralBank ->> CommercialBank: Mint X & Y to Token Pair Account
 		CommercialBank ->> CommercialBank: Set up X-Y rate
@@ -36,13 +36,13 @@ sequenceDiagram
     end
 
     rect white
-        note over CommercialBank: Provide Liquidity
+        note over CommercialBank, LiquidityProvider: Provide Liquidity
         LiquidityProvider ->> CommercialBank: Provide liquidity to Token Pair account
         CommercialBank -->> LiquidityProvider: Some LP tokens
     end
 
     rect white
-        note over CommercialBank: Swap X to get Y
+        note over CommercialBank, Trader: Swap X to get Y
         Trader ->> CommercialBank: Request to swap from X to Y
 		CommercialBank ->> CommercialBank: Calculate Y amount<br/>from X-Y rate and given X amount
         CommercialBank -->> Trader: Accept the swap, take X "holding" and return Y "holding"
